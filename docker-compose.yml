@@ -1,0 +1,86 @@
+services:
+
+  # ── Flask App (Gunicorn) ────────────────────────────────────────────────────
+  app:
+    build: .
+    container_name: goalbreach-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://ctfuser:${POSTGRES_PASSWORD:-ctfpass}@db/ctfdb
+      REDIS_URL: redis://redis:6379
+      GUNICORN_BIND: 0.0.0.0:5000
+    volumes:
+      # Persist SQLite DB if DATABASE_URL is not set (dev mode)
+      - app_data:/app/instance
+      # Hot-reload static assets without rebuild (remove in strict prod)
+      - ./static:/app/static:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: goalbreach-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ctfuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ctfpass}
+      POSTGRES_DB: ctfdb
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ctfuser -d ctfdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  # ── Redis ───────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: goalbreach-redis
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  # ── Nginx ───────────────────────────────────────────────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: goalbreach-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.docker.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./static:/app/static:ro
+      # Uncomment for Let's Encrypt certs:
+      # - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - app
+    networks:
+      - internal
+
+volumes:
+  pg_data:
+  redis_data:
+  app_data:
+
+networks:
+  internal:
+    driver: bridge

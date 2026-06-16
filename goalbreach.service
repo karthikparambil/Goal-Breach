@@ -1,0 +1,31 @@
+[Unit]
+Description=Goal'Breach CTF Platform
+After=network.target postgresql.service redis.service
+
+[Service]
+Type=notify
+User=karthik
+Group=karthik
+WorkingDirectory=/home/karthik/Desktop/projects/lehen/ctf-platform
+
+# Load environment variables from .env file
+EnvironmentFile=/home/karthik/Desktop/projects/lehen/ctf-platform/.env
+
+# Run gunicorn via the venv
+ExecStart=/home/karthik/Desktop/projects/lehen/ctf-platform/venv/bin/gunicorn \
+          -c /home/karthik/Desktop/projects/lehen/ctf-platform/gunicorn.conf.py \
+          app:app
+
+# Restart on failure
+Restart=on-failure
+RestartSec=5
+StartLimitInterval=60
+StartLimitBurst=3
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=goalbreach
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual environment (not needed in Docker — deps installed from requirements.txt)
+venv/
+.venv/
+env/
+
+# Database files (Docker uses a named volume)
+*.db
+*.sqlite3
+instance/
+
+# Secrets
+.env
+.env.*
+*.secret
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Git
+.git/
+.gitignore
+
+# Docker files (no need to copy into the image)
+Dockerfile
+docker-compose.yml
+nginx.conf
+nginx.docker.conf
+
+# Docs / CI
+*.md
+*.yml
+!requirements.txt

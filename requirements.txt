@@ -3,3 +3,12 @@ flask-sqlalchemy>=3.1
 flask-login>=0.6
 werkzeug>=3.0
 flask-limiter>=3.5
+
+# Production server
+gunicorn>=21.2
+
+# PostgreSQL driver (used when DATABASE_URL is set)
+psycopg2-binary>=2.9
+
+# Redis (used when REDIS_URL is set for rate limiting)
+redis>=5.0

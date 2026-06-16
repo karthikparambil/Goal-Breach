@@ -1,6 +1,6 @@
 """
 CTF Flag Submission Platform
-Tech Stack: Python Flask, SQLAlchemy (SQLite), Flask-Login, Flask-Limiter, Jinja2, Vanilla CSS/JS
+Tech Stack: Python Flask, SQLAlchemy, Flask-Login, Flask-Limiter, Gunicorn, Jinja2, Vanilla CSS/JS
 """
 
 import os
@@ -22,13 +22,25 @@ from sqlalchemy.exc import IntegrityError
 # ── App Setup ─────────────────────────────────────────────────────────────────────────────
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'ctf-dev-secret-change-in-prod')
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///ctf.db'
+
+# Database: set DATABASE_URL env var for PostgreSQL in production
+# e.g. DATABASE_URL=postgresql://user:pass@localhost/ctfdb
+_db_url = os.environ.get('DATABASE_URL', 'sqlite:///ctf.db')
+if _db_url.startswith('postgres://'):
+    _db_url = _db_url.replace('postgres://', 'postgresql://', 1)
+app.config['SQLALCHEMY_DATABASE_URI'] = _db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+# Connection pool tuning for PostgreSQL (ignored by SQLite)
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    'pool_size': 10,
+    'max_overflow': 20,
+    'pool_pre_ping': True,
+}
 
 # ── Session cookie security ─────────────────────────────────────────────────────
 app.config['SESSION_COOKIE_HTTPONLY'] = True       # No JS access to session cookie
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'     # CSRF mitigation
-app.config['SESSION_COOKIE_SECURE'] = False        # Set True in HTTPS prod
+app.config['SESSION_COOKIE_SECURE'] = os.environ.get('HTTPS', '').lower() in ('1', 'true', 'yes')
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=8)
 
 db = SQLAlchemy(app)
@@ -37,11 +49,14 @@ login_manager.login_view = 'login'
 login_manager.login_message = 'Please log in to access the challenges.'
 
 # ── Rate limiter ────────────────────────────────────────────────────────────────────
+# Use Redis if REDIS_URL is set (required for multi-worker Gunicorn)
+# e.g. REDIS_URL=redis://localhost:6379
+_limiter_storage = os.environ.get('REDIS_URL', 'memory://')
 limiter = Limiter(
     get_remote_address,
     app=app,
-    default_limits=[],           # No global limit; applied per route
-    storage_uri='memory://',
+    default_limits=[],
+    storage_uri=_limiter_storage,
 )
 
 # ── Security headers ───────────────────────────────────────────────────────────────────
@@ -580,4 +595,9 @@ if __name__ == '__main__':
             db.session.commit()
             print(f'[+] Admin granted to: {admin_name}')
 
-    app.run(host='0.0.0.0', debug=True, port=5000)
+    # Dev server only - use Gunicorn in production: gunicorn -c gunicorn.conf.py app:app
+    app.run(
+        host='0.0.0.0',
+        debug=os.environ.get('FLASK_DEBUG', '0') == '1',
+        port=int(os.environ.get('PORT', 5000))
+    )
