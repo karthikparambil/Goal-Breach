@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ current_user.username }} — Goal'Breach{% endblock %}
+{% block content %}
+
+<!-- Profile banner -->
+<div class="pf-banner">
+  <div class="container">
+    <div class="pf-banner-inner">
+      <div class="pf-avatar">{{ current_user.username[0]|upper }}</div>
+      <div class="pf-info">
+        <div class="pf-username">{{ current_user.username }}</div>
+        <div class="pf-meta">
+          {% if current_user.last_submission_time %}
+            Last active {{ current_user.last_submission_time | ist('%d %b, %H:%M') }}
+          {% else %}
+            No submissions yet
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container" style="padding-top:1.75rem;padding-bottom:4rem;">
+
+  <!-- Stat pills -->
+  <div class="pf-stats">
+    <div class="pf-stat">
+      <div class="pf-stat-val">{{ solved|length }}</div>
+      <div class="pf-stat-label">Flags Captured</div>
+    </div>
+  </div>
+
+  <!-- Score history -->
+  <div class="pf-section-title">Score History</div>
+
+  {% if solved %}
+  <div class="pf-history">
+    <table class="pf-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Challenge</th>
+          <th style="text-align:right;">Points</th>
+          <th style="text-align:right;">Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in solved %}
+        <tr>
+          <td class="pf-idx">{{ loop.index }}</td>
+          <td class="pf-ch-name">{{ s.challenge.title }}</td>
+          <td style="text-align:right;">
+            <span class="pf-pts">+{{ s.challenge.points }}</span>
+          </td>
+          <td class="pf-time" style="text-align:right;">
+          {{ s.submitted_at | ist }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="pf-empty">
+    No flags captured yet.<br>
+    <a href="{{ url_for('challenges') }}">Go to challenges →</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

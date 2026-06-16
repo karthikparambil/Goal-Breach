@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Challenges — Goal'Breach{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="page-header">
+    <h1>Chal<span>lenges</span></h1>
+  </div>
+
+  <div class="stats-strip" style="margin-bottom:2rem;">
+    <div class="stat"><div class="stat-val">{{ challenges|length }}</div><div class="stat-label">Total</div></div>
+    <div class="stat"><div class="stat-val">{{ solved_ids|length }}</div><div class="stat-label">Solved</div></div>
+    <div class="stat"><div class="stat-val">{{ challenges|length - solved_ids|length }}</div><div class="stat-label">Remaining</div></div>
+  </div>
+
+  <div class="thm-list">
+    {% for ch in challenges %}
+    {% set is_solved = ch.id in solved_ids %}
+    <div class="thm-item {{ 'thm-item-solved' if is_solved }}" id="card-{{ ch.id }}">
+
+      <!-- Question line -->
+      <div class="thm-question">
+        <span class="thm-q-text">{{ ch.title }} — {{ ch.description | striptags | truncate(90, true, '…') }}</span>
+        <span class="thm-q-meta">
+          <span class="thm-q-pts">{{ ch.points }} pts</span>
+        </span>
+      </div>
+
+      <!-- Answer row -->
+      <div class="thm-answer-row" id="footer-{{ ch.id }}">
+        {% if is_solved %}
+          <div class="thm-input-solved">BT{••••••••••••••}</div>
+          <button class="thm-btn-correct" disabled>✓ Correct Answer</button>
+        {% else %}
+          <input
+            class="thm-ans-input"
+            type="text"
+            id="flag-input-{{ ch.id }}"
+            placeholder="BT{...}"
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <button
+            class="thm-check-btn"
+            id="submit-btn-{{ ch.id }}"
+            data-id="{{ ch.id }}"
+          >Check Answer</button>
+        {% endif %}
+      </div>
+
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:3rem;color:var(--text-3);">No challenges yet.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

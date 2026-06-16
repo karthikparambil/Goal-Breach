@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}403 Forbidden — Goal'Breach{% endblock %}
+{% block content %}
+<div class="container page" style="text-align:center;padding:6rem 2rem;">
+  <div style="font-family:var(--font-d);font-size:6rem;font-weight:700;color:var(--red-d);line-height:1;">403</div>
+  <div style="font-family:var(--font-d);font-size:1.5rem;color:var(--text-2);margin:.5rem 0 1.5rem;text-transform:uppercase;letter-spacing:.1em;">Access Denied</div>
+  <p style="color:var(--text-3);font-size:.9rem;">You don't have permission to access this page.</p>
+  <a href="{{ url_for('challenges') }}" class="btn btn-primary" style="margin-top:1.5rem;display:inline-block;">Back to challenges</a>
+</div>
+{% endblock %}

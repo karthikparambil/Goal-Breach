@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Login — Goal'Breach{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo"><span class="trophy">🏆</span> Goal'Breach</div>
+    <h1 class="auth-title">Log In</h1>
+    <p class="auth-sub">Back to the tournament.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash-msg {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    <form method="POST" action="{{ url_for('login') }}">
+      <div class="form-group">
+        <label class="form-label" for="username">Player name</label>
+        <input class="form-input" type="text" id="username" name="username" placeholder="your_handle" required autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-input" type="password" id="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary btn-full" type="submit" id="login-btn">Enter Tournament</button>
+    </form>
+    <p class="auth-footer">No account? <a href="{{ url_for('register') }}">Register now</a></p>
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}

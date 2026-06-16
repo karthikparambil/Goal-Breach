@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Goal'Breach CTF — capture flags, earn points, top the standings.">
+  <title>{% block title %}Goal'Breach{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<!-- Scrolling ticker -->
+<div class="ticker-wrap">
+  <div class="ticker-track">
+    <!-- content duplicated so the loop is seamless -->
+    <span class="ticker-item">⚽ Goal'Breach CTF · Capture The Flag · Score Points · Top The Table · ⚽ Goal'Breach CTF · Capture The Flag · Score Points · Top The Table ·</span>
+    <span class="ticker-item">⚽ Goal'Breach CTF · Capture The Flag · Score Points · Top The Table · ⚽ Goal'Breach CTF · Capture The Flag · Score Points · Top The Table ·</span>
+  </div>
+</div>
+
+{% block body %}
+
+{% if current_user.is_authenticated %}
+<nav class="nav">
+  <a href="{{ url_for('challenges') }}" class="nav-brand">
+    <span class="trophy">⚽</span> Goal<span style="color:var(--gold)">'Breach</span>
+  </a>
+  <div class="nav-links">
+    <a href="{{ url_for('challenges') }}" {% if request.endpoint=='challenges' %}class="active"{% endif %}>Challenges</a>
+    <a href="{{ url_for('leaderboard') }}" {% if request.endpoint=='leaderboard' %}class="active"{% endif %}>Standings</a>
+    <a href="{{ url_for('profile') }}" {% if request.endpoint=='profile' %}class="active"{% endif %}>My Card</a>
+    {% if current_user.is_admin %}
+    <a href="{{ url_for('admin_dashboard') }}" class="nav-admin {% if request.endpoint=='admin_dashboard' %}active{% endif %}">Admin</a>
+    {% endif %}
+    <span class="nav-score">{{ current_user.total_points }} PTS</span>
+    <form action="{{ url_for('logout') }}" method="POST" style="display:inline;">
+      <button type="submit" class="nav-exit"
+        onclick="return confirm('Leave Goal\'Breach? You will be logged out.')">Exit</button>
+    </form>
+  </div>
+</nav>
+{% endif %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="container" style="padding-top:.75rem;">
+      {% for category, message in messages %}
+        <div class="flash-msg {{ category }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+
+<div id="toast-container"></div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}
+</body>
+</html>

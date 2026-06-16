@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Goal'Breach — FIFA CTF Event{% endblock %}
+{% block body %}
+
+<main class="landing">
+  <section class="lb-hero">
+    <div class="lb-hero-inner">
+
+      <div class="lb-name">
+        <span class="lb-name-top">GOAL</span>
+        <span class="lb-name-bot"><span class="lb-apos">'</span>BREACH</span>
+      </div>
+
+      <p class="lb-tagline">A FIFA-themed Capture The Flag competition.<br>Solve. Score. Own the board.</p>
+
+      <div class="lb-actions">
+        <a href="{{ url_for('register') }}" class="lb-btn-primary">Register now</a>
+        <a href="{{ url_for('login') }}" class="lb-btn-ghost">I have an account</a>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<div id="toast-container"></div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}

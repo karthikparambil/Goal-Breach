@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Standings — Goal'Breach{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="page-header">
+    <h1>Final <span>Standings</span></h1>
+    <p>Ranked by flags captured. Equal flags: first to reach that count wins.</p>
+  </div>
+
+  {% if users|length >= 3 %}
+  <div class="podium" style="margin-bottom:1.5rem;">
+    <div class="podium-slot p2">
+      <div class="pdm-avatar">{{ users[1].username[0]|upper }}</div>
+      <div class="pdm-name">{{ users[1].username }}</div>
+      <div class="pdm-bar">2ND</div>
+    </div>
+    <div class="podium-slot p1">
+      <div class="pdm-avatar">{{ users[0].username[0]|upper }}</div>
+      <div class="pdm-name">{{ users[0].username }}</div>
+      <div class="pdm-bar">1ST 🏆</div>
+    </div>
+    <div class="podium-slot p3">
+      <div class="pdm-avatar">{{ users[2].username[0]|upper }}</div>
+      <div class="pdm-name">{{ users[2].username }}</div>
+      <div class="pdm-bar">3RD</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="lb-section-header">
+    <span class="lb-section-title">Tournament Table</span>
+  </div>
+  <div class="lb-wrap">
+    <table class="lb-table">
+      <colgroup>
+        <col style="width:60px">
+        <col>
+        <col style="width:80px">
+        <col style="width:160px">
+      </colgroup>
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th>Player</th>
+          <th class="num">Flags</th>
+          <th>Last Score</th>
+        </tr>
+      </thead>
+      <tbody id="lb-tbody">
+        {% for user in all_users %}
+        <tr class="{{ 'me' if user.id == current_user.id }}">
+          <td class="rank {% if loop.index==1 %}r1{% elif loop.index==2 %}r2{% elif loop.index==3 %}r3{% else %}rn{% endif %}">
+            {{ loop.index }}
+          </td>
+          <td class="lb-player-cell">
+            {{ user.username }}
+            {% if user.id == current_user.id %}<span class="lb-you">you</span>{% endif %}
+          </td>
+          <td class="num" style="color:var(--text-2);">
+            {{ user.submissions | selectattr('is_correct') | list | length }}
+          </td>
+          <td class="lb-time">
+            {% if user.last_submission_time %}{{ user.last_submission_time | ist }}{% else %}—{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="text-align:center;padding:2.5rem;color:var(--text-3);">No scores yet. Submit the first flag.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function () {
+  const ME = {{ current_user.id }};
+  const INTERVAL = 15000; // 15 seconds
+  const rankClass = ['', 'r1', 'r2', 'r3'];
+
+  function buildRows(users) {
+    if (!users.length) {
+      return '<tr><td colspan="4" style="text-align:center;padding:2.5rem;color:var(--text-3);">No scores yet. Submit the first flag.</td></tr>';
+    }
+    return users.map((u, i) => {
+      const rank  = i + 1;
+      const rCls  = rankClass[rank] || 'rn';
+      const meCls = u.id === ME ? ' me' : '';
+      const youBadge = u.id === ME ? '<span class="lb-you">you</span>' : '';
+      const last  = u.last || '—';
+      return `<tr class="${meCls}">
+        <td class="rank ${rCls}">${rank}</td>
+        <td class="lb-player-cell">${u.username} ${youBadge}</td>
+        <td class="num" style="color:var(--text-2);">${u.flags}</td>
+        <td class="lb-time">${last}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch('/api/leaderboard');
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById('lb-tbody').innerHTML = buildRows(data);
+    } catch (_) { /* silent fail — keep existing data */ }
+  }
+
+  setInterval(poll, INTERVAL);
+})();
+</script>
+{% endblock %}

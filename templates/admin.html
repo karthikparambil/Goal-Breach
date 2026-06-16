@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — Goal'Breach{% endblock %}
+{% block content %}
+<div class="container page">
+
+  <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+    <h1>Admin <span>Panel</span></h1>
+    <span style="font-family:var(--font-m);font-size:.75rem;color:var(--red-d);border:1px solid rgba(240,72,72,.3);padding:.2rem .7rem;border-radius:4px;">RESTRICTED</span>
+  </div>
+
+  <!-- ── New Challenge ── -->
+  <div class="adm-section-title" style="margin-top:0;">New Challenge</div>
+  <div class="adm-card" style="margin-bottom:2rem;">
+    <details class="adm-challenge">
+      <summary class="adm-ch-summary">
+        <span class="adm-ch-name" style="color:var(--blue);">+ Add a new challenge</span>
+        <span class="adm-ch-meta"><span class="adm-ch-arrow">▸</span></span>
+      </summary>
+      <form class="adm-ch-form" action="{{ url_for('admin_add_challenge') }}" method="POST">
+        <div class="adm-field-row">
+          <div class="adm-field">
+            <label>Title <span style="color:var(--red-d);">*</span></label>
+            <input type="text" name="title" placeholder="e.g. SQL Sleuth" required>
+          </div>
+          <div class="adm-field adm-field-sm">
+            <label>Category</label>
+            <select name="category">
+              <option>Web</option>
+              <option>Cryptography</option>
+              <option>Forensics</option>
+              <option>Reverse Engineering</option>
+              <option>Pwn</option>
+              <option>Misc</option>
+            </select>
+          </div>
+          <div class="adm-field adm-field-sm">
+            <label>Points</label>
+            <input type="number" name="points" value="100" min="10" required>
+          </div>
+        </div>
+        <div class="adm-field">
+          <label>Description</label>
+          <textarea name="description" rows="3" placeholder="Challenge description (HTML supported)..."></textarea>
+        </div>
+        <div class="adm-field">
+          <label>Flag <span style="color:var(--red-d);">*</span></label>
+          <input type="text" name="flag_string" class="adm-flag-input" placeholder="BT{...}" spellcheck="false" required>
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button type="submit" class="adm-btn-save" style="background:var(--blue);">Create Challenge</button>
+        </div>
+      </form>
+    </details>
+  </div>
+
+  <!-- ── Challenges ── -->
+  <div class="adm-section-title">Challenges <span>({{ challenges|length }})</span></div>
+  <div class="adm-card" style="margin-bottom:2.5rem;">
+    {% for ch in challenges %}
+    <details class="adm-challenge">
+      <summary class="adm-ch-summary">
+        <span class="adm-ch-name">{{ ch.title }}</span>
+        <span class="adm-ch-meta">
+          <span class="adm-tag">{{ ch.category }}</span>
+          <span class="adm-tag adm-tag-pts">{{ ch.points }} pts</span>
+          <span class="adm-ch-arrow">▸</span>
+        </span>
+      </summary>
+      <form class="adm-ch-form" action="{{ url_for('admin_edit_challenge', cid=ch.id) }}" method="POST">
+        <div class="adm-field-row">
+          <div class="adm-field">
+            <label>Title</label>
+            <input type="text" name="title" value="{{ ch.title }}" required>
+          </div>
+          <div class="adm-field adm-field-sm">
+            <label>Points</label>
+            <input type="number" name="points" value="{{ ch.points }}" min="10" required>
+          </div>
+        </div>
+        <div class="adm-field">
+          <label>Description</label>
+          <textarea name="description" rows="3">{{ ch.description }}</textarea>
+        </div>
+        <div class="adm-field">
+          <label>Flag</label>
+          <input type="text" name="flag_string" value="{{ ch.flag_string }}" class="adm-flag-input" spellcheck="false">
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button type="submit" class="adm-btn-save">Save changes</button>
+        </div>
+      </form>
+    </details>
+    {% endfor %}
+  </div>
+
+  <!-- ── Users ── -->
+  <div class="adm-section-title">Players <span>({{ users|length }})</span></div>
+  <div class="adm-card">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Points</th>
+          <th>Flags solved</th>
+          <th>Admin</th>
+          <th style="text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr class="{{ 'adm-me' if u.id == current_user.id }}">
+          <td class="adm-uname">{{ u.username }}{% if u.id == current_user.id %} <span class="adm-you">you</span>{% endif %}</td>
+          <td>{{ u.total_points }}</td>
+          <td>{{ u.submissions | selectattr('is_correct') | list | length }}</td>
+          <td>{% if u.is_admin %}<span class="adm-admin-badge">admin</span>{% else %}—{% endif %}</td>
+          <td>
+            <div class="adm-actions">
+              {% if u.id != current_user.id %}
+              <form action="{{ url_for('admin_reset_user', uid=u.id) }}" method="POST" style="display:inline;">
+                <button type="submit" class="adm-btn-warn"
+                  onclick="return confirm('Reset score for {{ u.username }}?')">Reset</button>
+              </form>
+              <form action="{{ url_for('admin_delete_user', uid=u.id) }}" method="POST" style="display:inline;">
+                <button type="submit" class="adm-btn-danger"
+                  onclick="return confirm('Delete {{ u.username }}? This cannot be undone.')">Delete</button>
+              </form>
+              {% else %}
+              <span style="color:var(--text-3);font-size:.72rem;">–</span>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}
