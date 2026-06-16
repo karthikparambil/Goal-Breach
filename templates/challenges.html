@@ -2,6 +2,19 @@
 {% block title %}Challenges — Goal'Breach{% endblock %}
 {% block content %}
 <div class="container page">
+  <div class="machine-download-banner">
+    <div class="machine-download-info">
+      <span class="machine-download-icon">⬇</span>
+      <div>
+        <div class="machine-download-title">CTF Machine</div>
+        <div class="machine-download-sub">Download the challenge VM to get started</div>
+      </div>
+    </div>
+    <a href="{{ url_for('download_machine') }}" class="machine-download-btn" id="btn-download-machine" target="_blank" rel="noopener">
+      <span>⬇</span> Download Machine
+    </a>
+  </div>
+
   <div class="page-header">
     <h1>Chal<span>lenges</span></h1>
   </div>
@@ -19,7 +32,7 @@
 
       <!-- Question line -->
       <div class="thm-question">
-        <span class="thm-q-text">{{ ch.title }} — {{ ch.description | striptags | truncate(90, true, '…') }}</span>
+        <span class="thm-q-text">{{ ch.title }}</span>
         <span class="thm-q-meta">
           <span class="thm-q-pts">{{ ch.points }} pts</span>
         </span>

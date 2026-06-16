@@ -35,6 +35,7 @@
       <colgroup>
         <col style="width:60px">
         <col>
+        <col style="width:90px">
         <col style="width:80px">
         <col style="width:160px">
       </colgroup>
@@ -42,6 +43,7 @@
         <tr>
           <th class="num">#</th>
           <th>Player</th>
+          <th class="num">Points</th>
           <th class="num">Flags</th>
           <th>Last Score</th>
         </tr>
@@ -56,6 +58,7 @@
             {{ user.username }}
             {% if user.id == current_user.id %}<span class="lb-you">you</span>{% endif %}
           </td>
+          <td class="lb-pts"><span class="adm-tag adm-tag-pts">{{ user.total_points }} pts</span></td>
           <td class="num" style="color:var(--text-2);">
             {{ user.submissions | selectattr('is_correct') | list | length }}
           </td>
@@ -64,7 +67,7 @@
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="4" style="text-align:center;padding:2.5rem;color:var(--text-3);">No scores yet. Submit the first flag.</td></tr>
+        <tr><td colspan="5" style="text-align:center;padding:2.5rem;color:var(--text-3);">No scores yet. Submit the first flag.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -79,7 +82,7 @@
 
   function buildRows(users) {
     if (!users.length) {
-      return '<tr><td colspan="4" style="text-align:center;padding:2.5rem;color:var(--text-3);">No scores yet. Submit the first flag.</td></tr>';
+      return '<tr><td colspan="5" style="text-align:center;padding:2.5rem;color:var(--text-3);">No scores yet. Submit the first flag.</td></tr>';
     }
     return users.map((u, i) => {
       const rank  = i + 1;
@@ -90,6 +93,7 @@
       return `<tr class="${meCls}">
         <td class="rank ${rCls}">${rank}</td>
         <td class="lb-player-cell">${u.username} ${youBadge}</td>
+        <td class="lb-pts"><span class="adm-tag adm-tag-pts">${u.points} pts</span></td>
         <td class="num" style="color:var(--text-2);">${u.flags}</td>
         <td class="lb-time">${last}</td>
       </tr>`;

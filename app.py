@@ -123,11 +123,8 @@ class Challenge(db.Model):
     __tablename__ = 'challenges'
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(128), nullable=False)
-    description = db.Column(db.Text, nullable=False)
-    category = db.Column(db.String(64), nullable=False, default='Misc')
     points = db.Column(db.Integer, nullable=False)
     flag_string = db.Column(db.String(256), nullable=False)
-    difficulty = db.Column(db.String(16), nullable=False, default='Easy')
 
     submissions = db.relationship('Submission', back_populates='challenge', lazy=True)
 
@@ -144,175 +141,32 @@ class Submission(db.Model):
     is_correct = db.Column(db.Boolean, default=False)
 
 
+class SiteConfig(db.Model):
+    """Key-value store for admin-controlled site settings."""
+    __tablename__ = 'site_config'
+    key   = db.Column(db.String(64), primary_key=True)
+    value = db.Column(db.Text, nullable=False, default='')
+
+
+def get_config(key, default=''):
+    row = db.session.get(SiteConfig, key)
+    return row.value if row else default
+
+
+def set_config(key, value):
+    row = db.session.get(SiteConfig, key)
+    if row:
+        row.value = value
+    else:
+        db.session.add(SiteConfig(key=key, value=value))
+    db.session.commit()
+
+
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
 
 
-# ── Seed Data ────────────────────────────────────────────────────────────────
-
-CHALLENGES_SEED = [
-    # Web (Easy)
-    {
-        "title": "Cookie Monster",
-        "description": (
-            "The admin forgot to protect the cookie jar. "
-            "Inspect your browser's cookies on <code>http://example-ctf.local/login</code> "
-            "and find the hidden value stored in the <em>secret</em> cookie."
-        ),
-        "category": "Web",
-        "points": 100,
-        "difficulty": "Easy",
-        "flag_string": "BT{c00k13s_4r3_d3l1c10us}",
-    },
-    # Web (Medium)
-    {
-        "title": "SQL Sleuth",
-        "description": (
-            "A login form at <code>/admin</code> is vulnerable to classic SQL injection. "
-            "Bypass authentication and retrieve the flag hidden in the <em>secrets</em> table."
-        ),
-        "category": "Web",
-        "points": 300,
-        "difficulty": "Medium",
-        "flag_string": "BT{1nj3ct10n_1s_n0t_4_v4ccin3}",
-    },
-    # Web (Hard)
-    {
-        "title": "XSS Labyrinth",
-        "description": (
-            "The comment section of a blog has multiple XSS filters. "
-            "Chain together reflected and stored XSS to steal the admin's session token "
-            "from <code>document.cookie</code>."
-        ),
-        "category": "Web",
-        "points": 500,
-        "difficulty": "Hard",
-        "flag_string": "BT{x55_f1lt3r5_4r3_m34nt_t0_b3_br0k3n}",
-    },
-    # Crypto (Easy)
-    {
-        "title": "Caesar's Last Words",
-        "description": (
-            "Decode this ciphertext and find the flag: "
-            "<code>OA{ebgngr_zr_evtug_ebhaq}</code>. "
-            "The shift is a classic."
-        ),
-        "category": "Cryptography",
-        "points": 100,
-        "difficulty": "Easy",
-        "flag_string": "BT{rotate_me_right_round}",
-    },
-    # Crypto (Medium)
-    {
-        "title": "Base Confusion",
-        "description": (
-            "The flag has been encoded multiple times. Start here: "
-            "<code>Vm14U1ExSXdNVWRXYmtaVFlsVndjbFl3V2t0alZsSlhWR3QwV0ZKc1NqRldiWGhQVlRGS2MxTlViRmROYWtaSVZtcEtTMU5HVm5OaVJtUlhUVEZLU1ZkWGVHOVZNV1J5VFZoU1ZHRXlhRzlWYlRWRFZFWmFkR1ZIT1ZkTlZXdzFWa2MxUzFZeVNsZFRiR3hYVW5wV1VGWnFSbmRTVmtaellVWlNhVkp1UWxkV1YzQkxZakZhU0ZOc1pGTmlSa3BvVm14U1YwNUdaRlZTYlhST1ZteHdXbFpYTVRSaFIwVjRWMjFzV21KSFVraFhWbHBhWlZkT1NWWnNjR2hoZWxaNlZtMTBZV0l4U1hsVWJHUlVZV3hLY2xWdGRIZGxiRlpYV2taa1YxWnNjSGxXTWpWTFZERmtTR1I2UVZkV00yaFVWbXBCZUZkR1VuTlZiWEJPVm01Q05sWlVTakJoTWtaWFZtNUthbEp0YUZkWmEyUnZWREZzVjFwRlpGaFdNRnBIV1ZST2IxWXhXbk5UYkd4WFRXcEZNRlpxUms5amJVNUhZVWRzVTAxVmJETldiWFJyVlRGa1NGWlliR3RTYlZKWVZGUkNTMVpXV2xoT1ZVNVdZWHBHV2xsVlZqUlhSbHB5WTBoS1dtVnJOVlJaVkVaS1pERTlQUT09</code>"
-        ),
-        "category": "Cryptography",
-        "points": 300,
-        "difficulty": "Medium",
-        "flag_string": "BT{b4se_enc0d1ng_1s_n0t_encryp710n}",
-    },
-    # Crypto (Hard)
-    {
-        "title": "RSA Rookie Mistake",
-        "description": (
-            "Two messages were encrypted with the same RSA public key <em>and</em> the same small exponent <em>e=3</em>. "
-            "Given <code>n</code>, <code>c1</code>, and <code>c2</code>, recover the plaintext flag using Håstad's broadcast attack."
-        ),
-        "category": "Cryptography",
-        "points": 500,
-        "difficulty": "Hard",
-        "flag_string": "BT{h4st4d_br04dc4st_4tt4ck_ftw}",
-    },
-    # Forensics (Easy)
-    {
-        "title": "Metadata Miner",
-        "description": (
-            "A JPEG image was uploaded to a file-sharing service. The photographer was careless — "
-            "the flag is hiding in the EXIF metadata. Use <code>exiftool image.jpg</code> to find it."
-        ),
-        "category": "Forensics",
-        "points": 100,
-        "difficulty": "Easy",
-        "flag_string": "BT{3x1f_t4gs_r3v34l_s3cr3ts}",
-    },
-    # Forensics (Medium)
-    {
-        "title": "Steganography 101",
-        "description": (
-            "There's a PNG that looks completely ordinary. But <code>strings</code>, <code>zsteg</code>, "
-            "and your curiosity say otherwise. Something is hidden in the least-significant bits."
-        ),
-        "category": "Forensics",
-        "points": 300,
-        "difficulty": "Medium",
-        "flag_string": "BT{l5b_h1d3s_th3_tru7h}",
-    },
-    # Reverse Engineering (Medium)
-    {
-        "title": "Crackme 0x01",
-        "description": (
-            "A Linux ELF binary prompts for a password. Disassemble it with Ghidra or radare2. "
-            "The correct password <em>is</em> the flag. No brute-force needed — read the code."
-        ),
-        "category": "Reverse Engineering",
-        "points": 300,
-        "difficulty": "Medium",
-        "flag_string": "BT{r3v3rs3_3ng1n33r1ng_unl0ck3d}",
-    },
-    # Reverse Engineering (Hard)
-    {
-        "title": "Anti-Debug Nightmare",
-        "description": (
-            "This binary detects debuggers, obfuscates its control flow, and packs itself. "
-            "Bypass all three anti-analysis techniques to reach the flag-printing routine."
-        ),
-        "category": "Reverse Engineering",
-        "points": 500,
-        "difficulty": "Hard",
-        "flag_string": "BT{4nt1_d3bug_byp4ss_m4st3r}",
-    },
-    # Pwn (Medium)
-    {
-        "title": "Stack Smasher",
-        "description": (
-            "Classic stack buffer overflow. The binary has no stack canary and no PIE. "
-            "Overflow the buffer, overwrite the return address, and jump to <code>win()</code>."
-        ),
-        "category": "Pwn",
-        "points": 300,
-        "difficulty": "Medium",
-        "flag_string": "BT{r3turn_0r13nt3d_pr0gr4mm1ng}",
-    },
-    # Pwn (Hard)
-    {
-        "title": "Format String Frenzy",
-        "description": (
-            "A printf() call directly uses attacker-controlled input as its format string. "
-            "Leak a stack address, defeat ASLR, then overwrite <code>__free_hook</code> "
-            "to get a shell and read <code>/flag.txt</code>."
-        ),
-        "category": "Pwn",
-        "points": 500,
-        "difficulty": "Hard",
-        "flag_string": "BT{pr1ntf_1s_4_w34p0n}",
-    },
-]
-
-
-def seed_challenges():
-    if db.session.execute(db.select(db.func.count(Challenge.id))).scalar() == 0:
-        for data in CHALLENGES_SEED:
-            ch = Challenge(**data)
-            db.session.add(ch)
-        db.session.commit()
-        print(f"[+] Seeded {len(CHALLENGES_SEED)} challenges.")
-
-
-# ── Routes ───────────────────────────────────────────────────────────────────
 
 @app.route('/')
 def index():
@@ -412,7 +266,7 @@ def logout():
 @app.route('/challenges')
 @login_required
 def challenges():
-    all_challenges = db.session.execute(db.select(Challenge).order_by(Challenge.points.asc())).scalars().all()
+    all_challenges = db.session.execute(db.select(Challenge).order_by(Challenge.id.asc())).scalars().all()
     solved_ids = current_user.solved_challenge_ids()
     return render_template('challenges.html',
                            challenges=all_challenges,
@@ -467,6 +321,7 @@ def submit_flag():
     if is_correct:
         current_user.total_points += challenge.points
         current_user.last_submission_time = datetime.utcnow()
+        db.session.add(current_user)
 
     db.session.commit()
 
@@ -511,6 +366,7 @@ def api_leaderboard():
     return jsonify([{
         'id':       u.id,
         'username': u.username,
+        'points':   u.total_points,
         'flags':    sum(1 for s in u.submissions if s.is_correct),
         'last': to_ist(u.last_submission_time) if u.last_submission_time else None,
     } for u in users])
@@ -527,28 +383,45 @@ def profile():
     return render_template('profile.html', solved=solved)
 
 
+@app.route('/download/machine')
+@login_required
+def download_machine():
+    """Redirect to the machine download URL set by admin, falling back to env var."""
+    from flask import send_from_directory
+    # DB value takes priority over env var
+    download_url = get_config('machine_download_url') or os.environ.get('MACHINE_DOWNLOAD_URL', '')
+    if download_url:
+        return redirect(download_url)
+    # Fallback: serve a local file from static/downloads/
+    downloads_dir = os.path.join(app.root_path, 'static', 'downloads')
+    if os.path.isdir(downloads_dir):
+        files = [f for f in os.listdir(downloads_dir) if not f.startswith('.')]
+        if files:
+            return send_from_directory(downloads_dir, files[0], as_attachment=True)
+    flash('Machine download is not available yet. Check back soon!', 'error')
+    return redirect(url_for('challenges'))
+
 # ── Admin Panel ───────────────────────────────────────────────────────────────
 
 @app.route('/admin')
 @admin_required
 def admin_dashboard():
     challenges = db.session.execute(
-        db.select(Challenge).order_by(Challenge.points.asc())
+        db.select(Challenge).order_by(Challenge.id.asc())
     ).scalars().all()
     users = db.session.execute(
         db.select(User).order_by(User.username.asc())
     ).scalars().all()
-    return render_template('admin.html', challenges=challenges, users=users)
+    machine_url = get_config('machine_download_url')
+    return render_template('admin.html', challenges=challenges, users=users,
+                           machine_url=machine_url)
 
 
 @app.route('/admin/challenge/new', methods=['POST'])
 @admin_required
 def admin_add_challenge():
     title       = request.form.get('title', '').strip()
-    description = request.form.get('description', '').strip()
     flag_string = request.form.get('flag_string', '').strip()
-    category    = request.form.get('category', 'Misc').strip()
-    difficulty  = request.form.get('difficulty', 'Easy').strip()
     try:
         points = int(request.form.get('points', 100))
     except ValueError:
@@ -559,9 +432,7 @@ def admin_add_challenge():
         flash('Title and flag are required.', 'error')
         return redirect(url_for('admin_dashboard'))
 
-    ch = Challenge(title=title, description=description,
-                   flag_string=flag_string, category=category,
-                   difficulty=difficulty, points=points)
+    ch = Challenge(title=title, flag_string=flag_string, points=points)
     db.session.add(ch)
     db.session.commit()
     flash(f'Challenge "{title}" created.', 'success')
@@ -574,15 +445,46 @@ def admin_edit_challenge(cid):
     challenge = db.session.get(Challenge, cid)
     if not challenge:
         abort(404)
-    challenge.title       = request.form.get('title', challenge.title).strip()
-    challenge.description = request.form.get('description', challenge.description).strip()
-    challenge.flag_string = request.form.get('flag_string', challenge.flag_string).strip()
-    challenge.points      = int(request.form.get('points', challenge.points))
-    challenge.difficulty  = request.form.get('difficulty', challenge.difficulty).strip()
+
+    title       = request.form.get('title', '').strip()
+    flag_string = request.form.get('flag_string', '').strip()
+    points_raw  = request.form.get('points', '').strip()
+
+    if not title or not flag_string:
+        flash('Title and flag are required.', 'error')
+        return redirect(url_for('admin_dashboard'))
+
+    try:
+        points = int(points_raw)
+        if points < 1:
+            raise ValueError
+    except (ValueError, TypeError):
+        flash('Points must be a positive number.', 'error')
+        return redirect(url_for('admin_dashboard'))
+
+    challenge.title       = title
+    challenge.flag_string = flag_string
+    challenge.points      = points
+    db.session.add(challenge)
     db.session.commit()
     flash(f'Challenge "{challenge.title}" updated.', 'success')
-    return redirect(url_for('admin_dashboard'))
+    return redirect(url_for('admin_dashboard') + f'#challenge-{cid}')
 
+
+
+@app.route('/admin/challenge/<int:cid>/delete', methods=['POST'])
+@admin_required
+def admin_delete_challenge(cid):
+    challenge = db.session.get(Challenge, cid)
+    if not challenge:
+        abort(404)
+    title = challenge.title
+    # Remove all submissions for this challenge first
+    db.session.execute(db.delete(Submission).where(Submission.challenge_id == cid))
+    db.session.delete(challenge)
+    db.session.commit()
+    flash(f'Challenge "{title}" deleted.', 'error')
+    return redirect(url_for('admin_dashboard'))
 
 
 @app.route('/admin/user/<int:uid>/delete', methods=['POST'])
@@ -610,8 +512,19 @@ def admin_reset_user(uid):
     db.session.execute(db.delete(Submission).where(Submission.user_id == uid))
     user.total_points = 0
     user.last_submission_time = None
+    db.session.add(user)
     db.session.commit()
     flash(f'Score for "{user.username}" reset.', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+
+@app.route('/admin/settings', methods=['POST'])
+@admin_required
+def admin_update_settings():
+    """Save site-wide settings from the admin panel."""
+    machine_url = request.form.get('machine_download_url', '').strip()
+    set_config('machine_download_url', machine_url)
+    flash('Settings saved.', 'success')
     return redirect(url_for('admin_dashboard'))
 
 
@@ -626,15 +539,36 @@ if __name__ == '__main__':
     with app.app_context():
         db.create_all()
 
-        # Migrate: add is_admin column to existing DBs without it
+        # Migrate existing DBs
         with db.engine.connect() as conn:
+            # 1. Add is_admin to users if missing
             try:
                 conn.execute(db.text('ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT 0'))
                 conn.commit()
             except Exception:
-                pass  # column already exists
+                pass
 
-        seed_challenges()
+            # 2. Rebuild challenges table if it has stale columns (description, category, etc.)
+            try:
+                cols = [row[1] for row in conn.execute(db.text("PRAGMA table_info(challenges)")).fetchall()]
+                if 'description' in cols or 'category' in cols or 'difficulty' in cols:
+                    print('[*] Migrating challenges table to strip old columns...')
+                    conn.execute(db.text(
+                        'CREATE TABLE IF NOT EXISTS challenges_new '
+                        '(id INTEGER PRIMARY KEY, title VARCHAR(128) NOT NULL, '
+                        ' points INTEGER NOT NULL, flag_string VARCHAR(256) NOT NULL)'
+                    ))
+                    conn.execute(db.text(
+                        'INSERT INTO challenges_new (id, title, points, flag_string) '
+                        'SELECT id, title, points, flag_string FROM challenges'
+                    ))
+                    conn.execute(db.text('DROP TABLE challenges'))
+                    conn.execute(db.text('ALTER TABLE challenges_new RENAME TO challenges'))
+                    conn.commit()
+                    print('[+] challenges table migrated successfully.')
+            except Exception as e:
+                print(f'[!] challenges migration error: {e}')
+
 
         # Grant admin to ADMIN_USERNAME env var (default: 'admin')
         admin_name = os.environ.get('ADMIN_USERNAME', 'admin').lower()

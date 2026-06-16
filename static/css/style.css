@@ -234,6 +234,87 @@ a:hover {
   margin-bottom: .35rem;
 }
 
+/* ── Machine Download Banner ─── */
+.machine-download-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: linear-gradient(135deg, rgba(232, 192, 64, .08) 0%, rgba(74, 128, 245, .06) 100%);
+  border: 1px solid rgba(232, 192, 64, .3);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--r2);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.machine-download-info {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+}
+
+.machine-download-icon {
+  font-size: 1.5rem;
+  color: var(--gold);
+  line-height: 1;
+  animation: downloadPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes downloadPulse {
+  0%, 100% { opacity: 1; transform: translateY(0); }
+  50%       { opacity: .6; transform: translateY(2px); }
+}
+
+.machine-download-title {
+  font-family: var(--font-d);
+  font-size: .9rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--white);
+  line-height: 1;
+  margin-bottom: .2rem;
+}
+
+.machine-download-sub {
+  font-size: .75rem;
+  color: var(--text-2);
+}
+
+.machine-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .55rem 1.35rem;
+  background: var(--gold);
+  color: #040c1a;
+  font-family: var(--font-d);
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  border-radius: var(--r);
+  white-space: nowrap;
+  transition: background .15s, transform .15s, box-shadow .15s;
+  box-shadow: 0 0 0 0 rgba(232, 192, 64, 0);
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.machine-download-btn:hover {
+  background: var(--gold-brt);
+  color: #040c1a;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 18px rgba(232, 192, 64, .3);
+  opacity: 1;
+}
+
+.machine-download-btn:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
 /* ── Stats strip ─── */
 .stats-strip {
   display: flex;
@@ -676,12 +757,6 @@ a:hover {
   color: #f09090;
 }
 
-.flash-msg.success {
-  background: rgba(34, 197, 94, .1);
-  border: 1px solid rgba(34, 197, 94, .3);
-  color: #7ecfb0;
-}
-
 /* ── Leaderboard — WC Group Stage Table ─── */
 .lb-section-header {
   background: var(--blue);
@@ -816,8 +891,6 @@ a:hover {
   font-weight: 700;
   color: var(--gold);
   text-align: center;
-  display: none;
-  /* points hidden */
 }
 
 .lb-time {
@@ -1632,20 +1705,33 @@ a:hover {
   }
 }
 
-/* ── TryHackMe exact list layout ───────────────────────────── */
+/* ── Challenge Cards (high-visibility) ──────────────────────── */
 .thm-list {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 1rem;
 }
 
 .thm-item {
-  padding: 1.1rem 0;
-  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,.06);
+  border: 1.5px solid rgba(255,255,255,.14);
+  border-radius: 10px;
+  padding: 1.2rem 1.4rem;
+  transition: border-color .2s, box-shadow .2s;
 }
 
-.thm-item:last-child {
-  border-bottom: none;
+.thm-item:hover {
+  border-color: rgba(255,255,255,.28);
+  box-shadow: 0 4px 20px rgba(0,0,0,.35);
+}
+
+.thm-item-solved {
+  background: rgba(46, 204, 113, .07);
+  border-color: rgba(46, 204, 113, .3);
+}
+
+.thm-item-solved:hover {
+  border-color: rgba(46, 204, 113, .5);
 }
 
 .thm-question {
@@ -1653,14 +1739,20 @@ a:hover {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: .6rem;
+  margin-bottom: .85rem;
 }
 
 .thm-q-text {
-  font-size: .9rem;
-  color: var(--text);
-  line-height: 1.5;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.4;
   flex: 1;
+  letter-spacing: .01em;
+}
+
+.thm-item-solved .thm-q-text {
+  color: rgba(255,255,255,.55);
 }
 
 .thm-q-meta {
@@ -1670,31 +1762,22 @@ a:hover {
   flex-shrink: 0;
 }
 
-.thm-diff-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.thm-diff-dot.easy {
-  background: var(--green-d);
-}
-
-.thm-diff-dot.medium {
-  background: var(--amber-d);
-}
-
-.thm-diff-dot.hard {
-  background: var(--red-d);
-}
-
 .thm-q-pts {
   font-family: var(--font-d);
   font-size: .78rem;
+  font-weight: 700;
   color: var(--gold);
-  letter-spacing: .05em;
-  display: none;
-  /* points hidden */
+  background: rgba(232,192,64,.12);
+  border: 1px solid rgba(232,192,64,.3);
+  padding: .2rem .65rem;
+  border-radius: 20px;
+  letter-spacing: .06em;
+}
+
+.thm-item-solved .thm-q-pts {
+  color: #2ecc71;
+  background: rgba(46,204,113,.1);
+  border-color: rgba(46,204,113,.3);
 }
 
 .thm-answer-row {
@@ -1705,24 +1788,25 @@ a:hover {
 
 .thm-ans-input {
   flex: 1;
-  background: var(--surface2);
-  border: none;
-  border-radius: 5px;
-  padding: .75rem 1.1rem;
-  color: var(--text);
+  background: rgba(0,0,0,.35);
+  border: 1.5px solid rgba(255,255,255,.2);
+  border-radius: 6px;
+  padding: .7rem 1rem;
+  color: #fff;
   font-family: var(--font-m);
-  font-size: .88rem;
+  font-size: .9rem;
   outline: none;
-  transition: box-shadow .15s;
+  transition: border-color .15s, box-shadow .15s;
   min-width: 0;
 }
 
 .thm-ans-input::placeholder {
-  color: var(--text-3);
+  color: rgba(255,255,255,.35);
 }
 
 .thm-ans-input:focus {
-  box-shadow: inset 0 0 0 2px var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(232,192,64,.15);
 }
 
 .thm-ans-input:disabled {
@@ -1734,10 +1818,10 @@ a:hover {
   background: var(--blue);
   color: #fff;
   border: none;
-  border-radius: 5px;
-  padding: .75rem 1.6rem;
+  border-radius: 6px;
+  padding: .7rem 1.5rem;
   font-family: var(--font-b);
-  font-size: .88rem;
+  font-size: .9rem;
   font-weight: 700;
   cursor: pointer;
   transition: background .15s, transform .1s;
@@ -1758,35 +1842,28 @@ a:hover {
 
 .thm-input-solved {
   flex: 1;
-  background: var(--surface2);
-  border-radius: 5px;
-  padding: .75rem 1.1rem;
-  color: var(--text-3);
+  background: rgba(0,0,0,.25);
+  border: 1.5px solid rgba(46,204,113,.2);
+  border-radius: 6px;
+  padding: .7rem 1rem;
+  color: rgba(255,255,255,.4);
   font-family: var(--font-m);
-  font-size: .88rem;
-  opacity: .6;
+  font-size: .9rem;
+  letter-spacing: .08em;
 }
 
 .thm-btn-correct {
-  background: #8bc34a;
-  color: #1a2800;
-  border: none;
-  border-radius: 5px;
-  padding: .75rem 1.6rem;
+  background: rgba(46,204,113,.15);
+  color: #2ecc71;
+  border: 1.5px solid rgba(46,204,113,.35);
+  border-radius: 6px;
+  padding: .7rem 1.5rem;
   font-family: var(--font-b);
-  font-size: .88rem;
+  font-size: .9rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: default;
   letter-spacing: .01em;
-}
-
-.thm-item-solved .thm-q-text {
-  color: var(--text-2);
-}
-
-.thm-item-solved .thm-q-pts {
-  color: var(--green-d);
 }
 
 @media (max-width: 600px) {
@@ -1802,9 +1879,10 @@ a:hover {
   .thm-question {
     flex-direction: column;
     align-items: flex-start;
-    gap: .3rem;
+    gap: .4rem;
   }
 }
+
 
 /* ── Profile redesign ──────────────────────────────────────── */
 .pf-banner {
@@ -2440,6 +2518,62 @@ details[open] .adm-ch-arrow { transform: rotate(90deg); }
   transition: background .15s;
 }
 .adm-btn-save:hover { background: var(--blue-dk); }
+
+/* Settings row */
+.adm-settings-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.adm-settings-hint {
+  display: block;
+  font-family: var(--font-b);
+  font-size: .7rem;
+  color: var(--text-3);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-top: .2rem;
+}
+
+.adm-settings-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-shrink: 0;
+  padding-bottom: 1px;
+}
+
+.adm-btn-test {
+  font-family: var(--font-d);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  border: 1px solid var(--border2);
+  padding: .45rem .85rem;
+  border-radius: var(--r);
+  transition: border-color .15s, color .15s;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.adm-btn-test:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+  opacity: 1;
+}
+
+.adm-settings-warn {
+  margin-top: .75rem;
+  padding: .5rem .85rem;
+  background: rgba(245, 160, 32, .08);
+  border: 1px solid rgba(245, 160, 32, .25);
+  border-radius: var(--r);
+  font-size: .76rem;
+  color: var(--amber-d);
+}
 
 /* Users table */
 .adm-table {

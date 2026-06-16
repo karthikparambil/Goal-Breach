@@ -8,7 +8,41 @@
     <span style="font-family:var(--font-m);font-size:.75rem;color:var(--red-d);border:1px solid rgba(240,72,72,.3);padding:.2rem .7rem;border-radius:4px;">RESTRICTED</span>
   </div>
 
+  <!-- ── Site Settings ── -->
+  <div class="adm-section-title" style="margin-top:0;">Site Settings</div>
+  <div class="adm-card" style="margin-bottom:2rem;">
+    <form class="adm-ch-form" action="{{ url_for('admin_update_settings') }}" method="POST">
+      <div class="adm-settings-row">
+        <div class="adm-field" style="flex:1;">
+          <label>
+            ⬇ Machine Download URL
+            <span class="adm-settings-hint">Direct link or mirror — players are redirected here when they click "Download Machine"</span>
+          </label>
+          <input
+            type="url"
+            name="machine_download_url"
+            id="machine_download_url"
+            value="{{ machine_url }}"
+            placeholder="https://example.com/ctf-machine.ova"
+            spellcheck="false"
+            autocomplete="off"
+          >
+        </div>
+        <div class="adm-settings-actions">
+          {% if machine_url %}
+          <a href="{{ machine_url }}" target="_blank" rel="noopener" class="adm-btn-test" title="Test link">↗ Test</a>
+          {% endif %}
+          <button type="submit" class="adm-btn-save" id="btn-save-settings">Save</button>
+        </div>
+      </div>
+      {% if not machine_url %}
+      <div class="adm-settings-warn">⚠ No machine URL set — the download button will show a "not available" message to players.</div>
+      {% endif %}
+    </form>
+  </div>
+
   <!-- ── New Challenge ── -->
+
   <div class="adm-section-title" style="margin-top:0;">New Challenge</div>
   <div class="adm-card" style="margin-bottom:2rem;">
     <details class="adm-challenge">
@@ -23,24 +57,9 @@
             <input type="text" name="title" placeholder="e.g. SQL Sleuth" required>
           </div>
           <div class="adm-field adm-field-sm">
-            <label>Category</label>
-            <select name="category">
-              <option>Web</option>
-              <option>Cryptography</option>
-              <option>Forensics</option>
-              <option>Reverse Engineering</option>
-              <option>Pwn</option>
-              <option>Misc</option>
-            </select>
-          </div>
-          <div class="adm-field adm-field-sm">
             <label>Points</label>
             <input type="number" name="points" value="100" min="10" required>
           </div>
-        </div>
-        <div class="adm-field">
-          <label>Description</label>
-          <textarea name="description" rows="3" placeholder="Challenge description (HTML supported)..."></textarea>
         </div>
         <div class="adm-field">
           <label>Flag <span style="color:var(--red-d);">*</span></label>
@@ -57,16 +76,15 @@
   <div class="adm-section-title">Challenges <span>({{ challenges|length }})</span></div>
   <div class="adm-card" style="margin-bottom:2.5rem;">
     {% for ch in challenges %}
-    <details class="adm-challenge">
+    <details class="adm-challenge" id="challenge-{{ ch.id }}">
       <summary class="adm-ch-summary">
         <span class="adm-ch-name">{{ ch.title }}</span>
         <span class="adm-ch-meta">
-          <span class="adm-tag">{{ ch.category }}</span>
           <span class="adm-tag adm-tag-pts">{{ ch.points }} pts</span>
           <span class="adm-ch-arrow">▸</span>
         </span>
       </summary>
-      <form class="adm-ch-form" action="{{ url_for('admin_edit_challenge', cid=ch.id) }}" method="POST">
+      <form class="adm-ch-form" action="{{ url_for('admin_edit_challenge', cid=ch.id) }}" method="POST" id="edit-form-{{ ch.id }}">
         <div class="adm-field-row">
           <div class="adm-field">
             <label>Title</label>
@@ -78,17 +96,19 @@
           </div>
         </div>
         <div class="adm-field">
-          <label>Description</label>
-          <textarea name="description" rows="3">{{ ch.description }}</textarea>
-        </div>
-        <div class="adm-field">
           <label>Flag</label>
           <input type="text" name="flag_string" value="{{ ch.flag_string }}" class="adm-flag-input" spellcheck="false">
         </div>
-        <div style="display:flex;justify-content:flex-end;">
+        <div style="display:flex;justify-content:flex-end;align-items:center;gap:.6rem;">
+          <button type="submit" class="adm-btn-danger"
+            form="delete-form-{{ ch.id }}"
+            onclick="return confirm('Delete \'{{ ch.title }}\' and all its submissions? This cannot be undone.')"
+            id="btn-delete-challenge-{{ ch.id }}">Delete</button>
           <button type="submit" class="adm-btn-save">Save changes</button>
         </div>
       </form>
+      <!-- Delete form lives OUTSIDE the edit form to avoid invalid nested forms -->
+      <form id="delete-form-{{ ch.id }}" action="{{ url_for('admin_delete_challenge', cid=ch.id) }}" method="POST" style="display:none;"></form>
     </details>
     {% endfor %}
   </div>
@@ -136,4 +156,16 @@
   </div>
 
 </div>
+
+<script>
+(function () {
+  const hash = window.location.hash; // e.g. #challenge-3
+  if (!hash) return;
+  const el = document.querySelector(hash);
+  if (el && el.tagName === 'DETAILS') {
+    el.open = true;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+})();
+</script>
 {% endblock %}
