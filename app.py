@@ -194,7 +194,7 @@ def index():
 
 
 @app.route('/register', methods=['GET', 'POST'])
-@limiter.limit('10 per minute')
+@limiter.limit('20 per minute', methods=['POST'])
 def register():
     if current_user.is_authenticated:
         return redirect(url_for('challenges'))
@@ -249,7 +249,7 @@ def register():
 
 
 @app.route('/login', methods=['GET', 'POST'])
-@limiter.limit('10 per minute')
+@limiter.limit('20 per minute', methods=['POST'])
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('challenges'))
@@ -293,7 +293,7 @@ def challenges():
 
 @app.route('/submit', methods=['POST'])
 @login_required
-@limiter.limit('5 per minute')  # tightened: 5 wrong guesses/min max
+@limiter.limit('30 per minute')  # per-user flag submissions
 def submit_flag():
     data = request.get_json(silent=True)
     if not data:
