@@ -16,8 +16,6 @@ instance/
 *.sqlite3
 
 # Environment secrets
-.env
-.env.*
 *.secret
 
 # OS
