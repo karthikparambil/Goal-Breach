@@ -18,6 +18,7 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy.exc import IntegrityError
+import hmac
 
 # ── App Setup ─────────────────────────────────────────────────────────────────────────────
 app = Flask(__name__)
@@ -30,12 +31,14 @@ if _db_url.startswith('postgres://'):
     _db_url = _db_url.replace('postgres://', 'postgresql://', 1)
 app.config['SQLALCHEMY_DATABASE_URI'] = _db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-# Connection pool tuning for PostgreSQL (ignored by SQLite)
-app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
-    'pool_size': 10,
-    'max_overflow': 20,
-    'pool_pre_ping': True,
-}
+# Connection pool tuning — only for PostgreSQL
+_is_postgres = _db_url.startswith('postgresql://')
+if _is_postgres:
+    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+        'pool_size': 10,
+        'max_overflow': 20,
+        'pool_pre_ping': True,
+    }
 
 # ── Session cookie security ─────────────────────────────────────────────────────
 app.config['SESSION_COOKIE_HTTPONLY'] = True       # No JS access to session cookie
@@ -290,20 +293,23 @@ def challenges():
 
 @app.route('/submit', methods=['POST'])
 @login_required
-@limiter.limit('10 per minute')
+@limiter.limit('5 per minute')  # tightened: 5 wrong guesses/min max
 def submit_flag():
     data = request.get_json(silent=True)
     if not data:
         return jsonify({'status': 'error', 'message': 'Invalid request.'}), 400
 
-    challenge_id = data.get('challenge_id')
+    challenge_id   = data.get('challenge_id')
     submitted_flag = (data.get('flag') or '').strip()
 
-    # Basic input guard
+    # ── Input validation ──────────────────────────────────────────────────
     if not challenge_id or not isinstance(challenge_id, int):
         return jsonify({'status': 'error', 'message': 'Invalid challenge ID.'}), 400
-    if not submitted_flag or len(submitted_flag) > 512:
-        return jsonify({'status': 'error', 'message': 'Invalid flag.'}), 400
+
+    # Reject obviously malformed flags early (before any DB hit)
+    FLAG_RE = re.compile(r'^[\x20-\x7E]{1,256}$')  # printable ASCII, max 256 chars
+    if not submitted_flag or not FLAG_RE.match(submitted_flag):
+        return jsonify({'status': 'error', 'message': 'Invalid flag format.'}), 400
 
     challenge = db.session.get(Challenge, challenge_id)
     if not challenge:
@@ -322,7 +328,11 @@ def submit_flag():
         return jsonify({'status': 'already_solved',
                         'message': 'You already solved this challenge!'})
 
-    is_correct = (submitted_flag == challenge.flag_string)
+    # ── Timing-safe comparison (prevents timing side-channel attacks) ─────
+    is_correct = hmac.compare_digest(
+        submitted_flag.encode('utf-8'),
+        challenge.flag_string.encode('utf-8')
+    )
 
     submission = Submission(
         user_id=current_user.id,
@@ -386,6 +396,20 @@ def api_leaderboard():
         'last': to_ist(u.last_submission_time) if u.last_submission_time else None,
     } for u in users])
 
+
+
+@app.route('/api/my-progress')
+@login_required
+def api_my_progress():
+    """Returns current user's solved challenge IDs and stats for live polling."""
+    solved_ids = list(current_user.solved_challenge_ids())
+    total = db.session.execute(db.select(db.func.count(Challenge.id))).scalar()
+    return jsonify({
+        'solved_ids': solved_ids,
+        'total':      total,
+        'solved':     len(solved_ids),
+        'remaining':  total - len(solved_ids),
+    })
 
 
 @app.route('/profile')
@@ -549,25 +573,42 @@ def forbidden(e):
 
 
 # ── Init ──────────────────────────────────────────────────────────────────────
+# Runs under ANY launcher (Gunicorn, dev server, Docker, etc.)
 
-if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
+def _has_column(conn, table, column):
+    """Check if a column exists — works for both SQLite and PostgreSQL."""
+    if _is_postgres:
+        sql = db.text(
+            "SELECT 1 FROM information_schema.columns "
+            "WHERE table_name=:t AND column_name=:c"
+        )
+        return conn.execute(sql, {'t': table, 'c': column}).fetchone() is not None
+    else:
+        rows = conn.execute(db.text(f'PRAGMA table_info({table})')).fetchall()
+        return any(row[1] == column for row in rows)
 
-        # Migrate existing DBs
-        with db.engine.connect() as conn:
-            # 1. Add is_admin to users if missing
-            try:
+
+def _startup():
+    """Create tables, run migrations, and grant admin. Safe to call multiple times."""
+    db.create_all()
+
+    with db.engine.connect() as conn:
+        # 1. Add is_admin column if missing
+        try:
+            if not _has_column(conn, 'users', 'is_admin'):
                 conn.execute(db.text('ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT 0'))
                 conn.commit()
-            except Exception:
-                pass
+        except Exception as e:
+            print(f'[!] is_admin migration: {e}')
 
-            # 2. Rebuild challenges table if it has stale columns (description, category, etc.)
+        # 2. Rebuild challenges table if stale columns exist (SQLite only)
+        # PostgreSQL: db.create_all() creates the correct schema from the model
+        if not _is_postgres:
             try:
-                cols = [row[1] for row in conn.execute(db.text("PRAGMA table_info(challenges)")).fetchall()]
-                if 'description' in cols or 'category' in cols or 'difficulty' in cols:
-                    print('[*] Migrating challenges table to strip old columns...')
+                stale = any(_has_column(conn, 'challenges', c)
+                            for c in ('description', 'category', 'difficulty'))
+                if stale:
+                    print('[*] Migrating challenges table (SQLite)...')
                     conn.execute(db.text(
                         'CREATE TABLE IF NOT EXISTS challenges_new '
                         '(id INTEGER PRIMARY KEY, title VARCHAR(128) NOT NULL, '
@@ -580,21 +621,51 @@ if __name__ == '__main__':
                     conn.execute(db.text('DROP TABLE challenges'))
                     conn.execute(db.text('ALTER TABLE challenges_new RENAME TO challenges'))
                     conn.commit()
-                    print('[+] challenges table migrated successfully.')
+                    print('[+] challenges table migrated.')
             except Exception as e:
                 print(f'[!] challenges migration error: {e}')
 
+    # ── Admin account bootstrap ───────────────────────────────────────────
+    # Controlled by ADMIN_USERNAME and ADMIN_PASSWORD env vars.
+    # If the account doesn't exist it is created automatically.
+    # If it exists, is_admin is ensured and password is updated if ADMIN_PASSWORD is set.
+    admin_name = os.environ.get('ADMIN_USERNAME', 'admin').strip()
+    admin_pass = os.environ.get('ADMIN_PASSWORD', '').strip()
+    admin_user = db.session.execute(
+        db.select(User).where(db.func.lower(User.username) == admin_name.lower())
+    ).scalar_one_or_none()
 
-        # Grant admin to ADMIN_USERNAME env var (default: 'admin')
-        admin_name = os.environ.get('ADMIN_USERNAME', 'admin').lower()
-        admin_user = db.session.execute(
-            db.select(User).where(db.func.lower(User.username) == admin_name)
-        ).scalar_one_or_none()
-        if admin_user and not admin_user.is_admin:
+    if admin_user is None and admin_pass:
+        # Create admin account from scratch
+        admin_user = User(
+            username=admin_name,
+            password_hash=generate_password_hash(admin_pass),
+            is_admin=True,
+        )
+        db.session.add(admin_user)
+        db.session.commit()
+        print(f'[+] Admin account created: {admin_name}')
+    elif admin_user:
+        changed = False
+        if not admin_user.is_admin:
             admin_user.is_admin = True
+            changed = True
+        if admin_pass and not check_password_hash(admin_user.password_hash, admin_pass):
+            admin_user.password_hash = generate_password_hash(admin_pass)
+            changed = True
+            print(f'[+] Admin password updated: {admin_name}')
+        if changed:
+            db.session.add(admin_user)
             db.session.commit()
-            print(f'[+] Admin granted to: {admin_name}')
+            print(f'[+] Admin account configured: {admin_name}')
 
+
+# Run at startup — works with Gunicorn, Docker, dev server, pytest
+with app.app_context():
+    _startup()
+
+
+if __name__ == '__main__':
     # Dev server only - use Gunicorn in production: gunicorn -c gunicorn.conf.py app:app
     app.run(
         host='0.0.0.0',

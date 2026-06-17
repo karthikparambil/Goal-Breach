@@ -20,9 +20,9 @@
   </div>
 
   <div class="stats-strip" style="margin-bottom:2rem;">
-    <div class="stat"><div class="stat-val">{{ challenges|length }}</div><div class="stat-label">Total</div></div>
-    <div class="stat"><div class="stat-val">{{ solved_ids|length }}</div><div class="stat-label">Solved</div></div>
-    <div class="stat"><div class="stat-val">{{ challenges|length - solved_ids|length }}</div><div class="stat-label">Remaining</div></div>
+    <div class="stat"><div class="stat-val" id="stat-total">{{ challenges|length }}</div><div class="stat-label">Total</div></div>
+    <div class="stat"><div class="stat-val" id="stat-solved">{{ solved_ids|length }}</div><div class="stat-label">Solved</div></div>
+    <div class="stat"><div class="stat-val" id="stat-remaining">{{ challenges|length - solved_ids|length }}</div><div class="stat-label">Remaining</div></div>
   </div>
 
   <div class="thm-list">
@@ -66,4 +66,53 @@
     {% endfor %}
   </div>
 </div>
+
+<script>
+(function () {
+  const INTERVAL = 30000; // poll every 30 seconds
+
+  // Track which challenges were already solved on page load
+  const solvedOnLoad = new Set([
+    {% for id in solved_ids %}{{ id }},{% endfor %}
+  ]);
+
+  function markSolved(id) {
+    const card   = document.getElementById('card-' + id);
+    const footer = document.getElementById('footer-' + id);
+    if (!card || !footer) return;
+    if (card.classList.contains('thm-item-solved')) return; // already done
+
+    card.classList.add('thm-item-solved');
+    footer.innerHTML =
+      '<div class="thm-input-solved">BT{••••••••••••••}</div>' +
+      '<button class="thm-btn-correct" disabled>✓ Correct Answer</button>';
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch('{{ url_for("api_my_progress") }}');
+      if (!res.ok) return;
+      const data = await res.json();
+
+      // Update stats strip
+      const elTotal     = document.getElementById('stat-total');
+      const elSolved    = document.getElementById('stat-solved');
+      const elRemaining = document.getElementById('stat-remaining');
+      if (elTotal)     elTotal.textContent     = data.total;
+      if (elSolved)    elSolved.textContent    = data.solved;
+      if (elRemaining) elRemaining.textContent = data.remaining;
+
+      // Mark any newly solved cards
+      data.solved_ids.forEach(id => {
+        if (!solvedOnLoad.has(id)) {
+          markSolved(id);
+          solvedOnLoad.add(id);
+        }
+      });
+    } catch (_) { /* silent — keep existing UI */ }
+  }
+
+  setInterval(poll, INTERVAL);
+})();
+</script>
 {% endblock %}
