@@ -10,10 +10,11 @@ services:
       DATABASE_URL: postgresql://ctfuser:${POSTGRES_PASSWORD:-ctfpass}@db/ctfdb
       REDIS_URL: redis://redis:6379
       GUNICORN_BIND: 0.0.0.0:5000
+    ports:
+      - "5000:5000"           # Gunicorn exposed directly — no Nginx
     volumes:
       # Persist SQLite DB if DATABASE_URL is not set (dev mode)
       - app_data:/app/instance
-      # Hot-reload static assets without rebuild (remove in strict prod)
       - ./static:/app/static:ro
     depends_on:
       db:
@@ -58,23 +59,7 @@ services:
     networks:
       - internal
 
-  # ── Nginx ───────────────────────────────────────────────────────────────────
-  nginx:
-    image: nginx:1.25-alpine
-    container_name: goalbreach-nginx
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.docker.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./static:/app/static:ro
-      # Uncomment for Let's Encrypt certs:
-      # - /etc/letsencrypt:/etc/letsencrypt:ro
-    depends_on:
-      - app
-    networks:
-      - internal
+  # Nginx removed — Gunicorn serves directly on :5000
 
 volumes:
   pg_data:
